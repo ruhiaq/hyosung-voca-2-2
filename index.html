@@ -3,7 +3,7 @@
 <html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>시험 대비 단어 카드</title>
-<meta name="claude:search" content="부교재 15·16·17강과 교과서 3·4과, 수능 필수 901~1200 영어 단어 암기 카드. 카드를 눌러 뜻을 보고 오른쪽으로 넘기면 안다, 왼쪽으로 넘기면 모른다로 기록되며 진행 상황이 저장된다. 뒷면에는 품사와 동사의 문형 번호, to부정사·동명사·전치사 같은 어법 형태와 그 구문의 뜻이 함께 나온다. 맨 위 검색창에 철자나 뜻을 두 글자만 넣으면 관련 단어가 뜨고, 고르면 그 카드가 팝업으로 크게 열린다. 플래시카드 단어장 앱.">
+<meta name="claude:search" content="부교재 15·16·17강과 교과서 3·4과, 수능 필수 901~1200 영어 단어 암기 카드. 카드를 눌러 뜻을 보고 오른쪽으로 넘기면 안다, 왼쪽으로 넘기면 모른다로 기록되며 진행 상황이 저장된다. 뒷면에는 품사와 동사의 문형 번호, to부정사·동명사·전치사 같은 어법 형태와 그 구문의 뜻이 함께 나온다. 맨 위 검색창에 철자나 뜻을 두 글자만 넣으면 관련 단어가 뜨고, 고르면 그 카드가 팝업으로 크게 열린다. 카드 오른쪽 위 별표를 누르면 따로 모아 두었다가 별표만 골라 볼 수 있다. 플래시카드 단어장 앱.">
 <style>
 :root{color-scheme:light;--bg:#e8eef5;--card:#fff;--ink:#17243a;--sub:#5b6b84;--yes:#14795a;--no:#b8364b;--mark:#ffe680}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111a29;--card:#1d2a40;--ink:#eef3fb;--sub:#a3b1c8;--yes:#5fd0a8;--no:#ff8c9d;--mark:#6b5a0c}}
@@ -50,11 +50,16 @@ select,button{font:inherit;color:var(--ink);background:var(--card);border:1px so
 #popIn{background:var(--card);border-radius:20px;border-top:10px solid var(--ink);width:100%;max-width:430px;max-height:88vh;overflow:auto;padding:22px 20px 18px;text-align:center}
 #popG{color:var(--sub);font-size:.78rem;margin-bottom:10px}
 #popBack{display:block;width:100%;max-width:220px;margin:20px auto 0}
+.st{position:absolute;z-index:5;border:0;background:none;padding:0;flex:none;line-height:1;color:var(--sub);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.st.on{color:#f3b61f}
+#star{top:14px;right:12px;width:46px;height:46px;font-size:1.75rem}
+#popStar{top:8px;right:8px;width:42px;height:42px;font-size:1.5rem}
+#popIn{position:relative}
 </style></head><body><main>
 <div class="row"><input id="q" type="search" inputmode="search" placeholder="단어 검색 (철자 또는 뜻)" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="단어 검색"></div>
-<div class="row"><select id="sec" aria-label="지문 선택"></select><select id="mode" aria-label="범위"><option value="all">전체 단어</option><option value="no">모르는 것만</option><option value="new">아직 안 본 것</option></select></div>
+<div class="row"><select id="sec" aria-label="지문 선택"></select><select id="mode" aria-label="범위"><option value="all">전체 단어</option><option value="no">모르는 것만</option><option value="new">아직 안 본 것</option><option value="star">별표만</option></select></div>
 <p id="st" aria-live="polite"></p>
-<div id="card" tabindex="0" role="button" aria-label="카드 뒤집기"><div id="in"><div class="f" id="front"></div><div class="f b" id="back"></div></div></div>
+<div id="card" tabindex="0" role="button" aria-label="카드 뒤집기"><button id="star" class="st" type="button" aria-label="별표" aria-pressed="false">☆</button><div id="in"><div class="f" id="front"></div><div class="f b" id="back"></div></div></div>
 <div class="row" id="act"><button id="no">← 모른다</button><button id="un">되돌리기</button><button id="yes">안다 →</button></div>
 <div class="row"><button id="mix">섞기</button><button id="re">처음부터</button><button id="exp">진행상황</button></div>
 <div id="panel" hidden>
@@ -67,6 +72,7 @@ select,button{font:inherit;color:var(--ink);background:var(--card);border:1px so
 </main>
 <div id="sug" role="listbox" aria-label="검색 결과"></div>
 <div id="pop" role="dialog" aria-modal="true" aria-label="단어 보기"><div id="popIn">
+<button id="popStar" class="st" type="button" aria-label="별표" aria-pressed="false">☆</button>
 <div id="popG"></div><div class="w" id="popW"></div><div class="m" id="popM"></div><div id="popU"></div>
 <button id="popBack">돌아가기</button>
 </div></div>
@@ -236,26 +242,29 @@ return pt(pos,m,w)}
 const W=G.flatMap(([n,a,p],u)=>a.flatMap((s,i)=>s.split("|").map(x=>{const[w,m]=x.split("=");return{w,m,u,s:i+1,k:p+(i+1)+":"+w}})));
 const $=id=>document.getElementById(id);
 let R={},deck=[],i=0,hist=[],canSave=true,tmp=0;
-const KEY="v15",SEL="v15_sel";
+const KEY="v15",SEL="v15_sel",FKEY="v15_fav";
+let F={};
 try{localStorage.setItem(KEY+"_t","1");localStorage.removeItem(KEY+"_t")}catch(e){canSave=false}
 try{R=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){R={}}
-const save=()=>{if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(R));localStorage.setItem(SEL,$("sec").value+"|"+$("mode").value)}catch(e){canSave=false;stat()}};
+try{F=JSON.parse(localStorage.getItem(FKEY))||{}}catch(e){F={}}
+const save=()=>{if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(R));localStorage.setItem(FKEY,JSON.stringify(F));localStorage.setItem(SEL,$("sec").value+"|"+$("mode").value)}catch(e){canSave=false;stat()}};
 function stat(){const v=Object.values(R),y=v.filter(x=>x===1).length,n=v.filter(x=>x===0).length;
-$("note").innerHTML=(canSave?"저장됨 · ":"<b>자동 저장이 꺼져 있습니다. 내보내기로 백업하세요.</b><br>")+`전체 기록 ${v.length}개 — 안다 ${y} · 모른다 ${n}`}
+$("note").innerHTML=(canSave?"저장됨 · ":"<b>자동 저장이 꺼져 있습니다. 내보내기로 백업하세요.</b><br>")+`전체 기록 ${v.length}개 — 안다 ${y} · 모른다 ${n} · 별표 ${Object.keys(F).length}`}
 function msg(t){$("note").textContent=t;tmp=1}
 $("sec").innerHTML='<option value="">전체</option>'+G.map(([n,a],u)=>`<option value="${u}">${n} 전체</option>`+(a.length>1?a.map((_,i)=>`<option value="${u}-${i+1}">${n} ${i+1}번</option>`).join(""):"")).join("");
 try{const s=(localStorage.getItem(SEL)||"").split("|");
 if([...$("sec").options].some(o=>o.value===s[0]))$("sec").value=s[0];
 if([...$("mode").options].some(o=>o.value===s[1]))$("mode").value=s[1]}catch(e){}
 function start(mix){const[u,s]=$("sec").value.split("-"),m=$("mode").value;
-deck=W.filter(x=>(!u||x.u===+u)&&(!s||x.s===+s)&&(m==="all"||(m==="no"?R[x.k]===0:!(x.k in R))));
+deck=W.filter(x=>(!u||x.u===+u)&&(!s||x.s===+s)&&(m==="all"||(m==="star"?F[x.k]:m==="no"?R[x.k]===0:!(x.k in R))));
 if(mix)for(let a=deck.length-1;a>0;a--){const b=Math.random()*(a+1)|0;[deck[a],deck[b]]=[deck[b],deck[a]]}
 i=0;hist=[];show()}
 function show(){const c=$("card");$("in").style.transition="none";c.classList.remove("flip");c.style.transform="";c.style.opacity="";$("in").offsetWidth;$("in").style.transition="";
 const x=deck[i],ks=deck.map(d=>R[d.k]);
 $("st").textContent=`${Math.min(i+1,deck.length)} / ${deck.length}   안다 ${ks.filter(v=>v===1).length}   모른다 ${ks.filter(v=>v===0).length}`;
 if(tmp)tmp=0;else stat();
-if(!x){$("front").innerHTML=`<div class="m">${deck.length?"한 바퀴 끝!":"해당하는 단어가 없어요"}</div><div class="ex">위에서 ‘모르는 것만’을 고르거나 ‘처음부터’를 눌러 주세요.</div>`;$("back").innerHTML="";return}
+setStar();
+if(!x){$("front").innerHTML=`<div class="m">${deck.length?"한 바퀴 끝!":($("mode").value==="star"?"별표한 단어가 없어요":"해당하는 단어가 없어요")}</div><div class="ex">위에서 ‘모르는 것만’을 고르거나 ‘처음부터’를 눌러 주세요.</div>`;$("back").innerHTML="";return}
 const u=U[x.w];
 $("front").innerHTML=`<div class="w">${x.w}</div><div class="ex">눌러서 뜻 보기</div>`;
 $("back").innerHTML=`<div class="ex">${x.w}</div><div class="m">${fmt(x.w,x.m)}</div>`+(u?`<div class="tag">${u[0]}</div><p><b>${u[1]}</b></p>`+(UM[x.w]?`<div class="use">${UM[x.w]}</div>`:"")+`<div class="ex">${u[2]||""}</div>`:"")}
@@ -279,20 +288,29 @@ if(!swiped){if(Math.abs(dx)<10&&Math.abs(dy)<10&&dt<500)flip();return}
 const w=c.clientWidth||320;
 if(Math.abs(dx)>Math.min(70,w*0.2)||(Math.abs(dx)>30&&dt<260))mark(dx>0?1:0)});
 c.addEventListener("pointercancel",reset);
-document.onkeydown=e=>{if(/^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName)||$("pop").classList.contains("on"))return;if(e.key==="ArrowRight")mark(1);else if(e.key==="ArrowLeft")mark(0);else if(e.target===c&&(e.key===" "||e.key==="Enter")){e.preventDefault();flip()}};
+document.onkeydown=e=>{if(/^(SELECT|TEXTAREA|INPUT)$/.test(e.target.tagName)||$("pop").classList.contains("on"))return;if(e.key==="ArrowRight")mark(1);else if(e.key==="ArrowLeft")mark(0);else if(e.key==="s"||e.key==="S"||e.key==="ㄴ")toggleStar();
+else if(e.target===c&&(e.key===" "||e.key==="Enter")){e.preventDefault();flip()}};
 $("yes").onclick=()=>mark(1);$("no").onclick=()=>mark(0);
 $("un").onclick=()=>{const h=hist.pop();if(!h)return;if(h[1]===undefined)delete R[h[0]];else R[h[0]]=h[1];save();i--;show()};
+function setStar(){const x=deck[i],on=!!(x&&F[x.k]);
+$("star").textContent=on?"★":"☆";$("star").classList.toggle("on",on);
+$("star").setAttribute("aria-pressed",on?"true":"false");$("star").style.visibility=x?"visible":"hidden"}
+function toggleStar(){const x=deck[i];if(!x)return;
+if(F[x.k])delete F[x.k];else F[x.k]=1;save();setStar();stat()}
+$("star").addEventListener("pointerdown",e=>e.stopPropagation());
+$("star").addEventListener("click",e=>{e.stopPropagation();toggleStar()});
 $("mix").onclick=()=>start(true);$("re").onclick=$("sec").onchange=$("mode").onchange=()=>start();
 let pmode="";
 const dl=()=>{try{const d=new Date(),p=n=>String(n).padStart(2,"0");
 const b=new Blob([$("box").value],{type:"application/json"}),a=document.createElement("a"),u=URL.createObjectURL(b);
 a.href=u;a.download=`단어카드_진행상황_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`;
 document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000)}catch(err){}};
-const apply=t=>{try{const o=JSON.parse(t),d=(o&&o.R)?o.R:o;let n=0;
+const apply=t=>{try{const o=JSON.parse(t),d=(o&&o.R)?o.R:o;let n=0,nf=0;
 for(const k in d)if(d[k]===0||d[k]===1){R[k]=d[k];n++}
-save();$("panel").hidden=true;start();msg(`${n}개 불러왔습니다.`)}catch(err){msg("내용을 읽지 못했습니다. 내보내기로 만든 내용인지 확인해 주세요.")}};
+const fv=o&&o.F;if(fv)for(const k in fv)if(fv[k]){F[k]=1;nf++}
+save();$("panel").hidden=true;start();msg(`기록 ${n}개${nf?", 별표 "+nf+"개":""} 불러왔습니다.`)}catch(err){msg("내용을 읽지 못했습니다. 내보내기로 만든 내용인지 확인해 주세요.")}};
 function openPanel(m){pmode=m;$("panel").hidden=false;
-if(m==="exp"){$("box").value=JSON.stringify({app:"vocab-cards",v:1,saved:new Date().toISOString(),R});
+if(m==="exp"){$("box").value=JSON.stringify({app:"vocab-cards",v:2,saved:new Date().toISOString(),R,F});
 $("go").textContent="복사";$("imp").textContent="가져오기";$("pick").hidden=true;
 $("hint").textContent="이 내용을 복사해 메모 앱이나 메시지에 보관하세요. 다른 기기나 다른 브라우저에서는 가져오기에 붙여 넣으면 그대로 이어집니다.";
 $("box").select()}
@@ -316,7 +334,7 @@ addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")
 const esc=s=>String(s).replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));
 const IDX=[];{const seen=new Set();
 for(const x of W){const key=x.w+"|"+x.m;if(seen.has(key))continue;seen.add(key);
-const g=G[x.u];IDX.push({w:x.w,m:x.m,label:g[1].length>1?g[0]+" "+x.s+"번":g[0]})}}
+const g=G[x.u];IDX.push({w:x.w,m:x.m,k:x.k,label:g[1].length>1?g[0]+" "+x.s+"번":g[0]})}}
 let sList=[],sIdx=-1;
 function look(raw){const q=raw.trim(),lq=q.toLowerCase();if(q.length<2)return[];
 const a=[],b=[],c2=[];
@@ -330,7 +348,10 @@ function drawSug(){const el=$("sug");
 if(!sList.length){el.classList.remove("on");el.innerHTML="";return}
 el.innerHTML=sList.map((it,n)=>`<button type="button" role="option" data-n="${n}" aria-selected="${n===sIdx}"><b>${esc(it.w)}</b> <span class="k">${esc(it.m.length>34?it.m.slice(0,34)+"…":it.m)}</span><br><span class="g">${esc(it.label)}</span></button>`).join("");
 place();el.classList.add("on")}
-function openPop(it){$("popG").textContent=it.label;$("popW").textContent=it.w;
+let popItem=null;
+function popStar(){const on=!!(popItem&&F[popItem.k]);
+$("popStar").textContent=on?"★":"☆";$("popStar").classList.toggle("on",on);$("popStar").setAttribute("aria-pressed",on?"true":"false")}
+function openPop(it){popItem=it;popStar();$("popG").textContent=it.label;$("popW").textContent=it.w;
 $("popM").innerHTML=fmt(it.w,it.m);const u=U[it.w];
 $("popU").innerHTML=u?`<div class="tag">${u[0]}</div><p><b>${u[1]}</b></p>`+(UM[it.w]?`<div class="use">${UM[it.w]}</div>`:"")+`<div class="ex">${u[2]||""}</div>`:"";
 $("sug").classList.remove("on");$("q").blur();$("pop").classList.add("on");$("popBack").focus()}
@@ -345,6 +366,7 @@ const b=$("sug").children[sIdx];if(b)b.scrollIntoView({block:"nearest"})}
 else if(e.key==="Enter"){e.preventDefault();take(sIdx<0?0:sIdx)}
 else if(e.key==="Escape"){$("q").value="";sList=[];sIdx=-1;drawSug()}};
 $("sug").onclick=e=>{const b=e.target.closest("button[data-n]");if(b)take(+b.dataset.n)};
+$("popStar").onclick=()=>{if(!popItem)return;if(F[popItem.k])delete F[popItem.k];else F[popItem.k]=1;save();popStar();stat();if(deck[i]&&deck[i].k===popItem.k)setStar()};
 $("popBack").onclick=closePop;
 $("pop").onclick=e=>{if(e.target===$("pop"))closePop()};
 addEventListener("keydown",e=>{if(e.key==="Escape"&&$("pop").classList.contains("on"))closePop()});
